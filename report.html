@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="refresh" content="10"/>
+<title>Web Forensics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0d1117;color:#c9d1d9;min-height:100vh}
+header{background:#161b22;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #30363d}
+header h1{font-size:20px;color:#58a6ff;display:flex;align-items:center;gap:8px}
+header .updated{font-size:12px;color:#8b949e}
+.metrics{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;background:#30363d;border-bottom:1px solid #30363d}
+.metric-box{background:#161b22;padding:14px 16px}
+.metric-box .label{font-size:10px;color:#8b949e;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.metric-box .value{font-size:22px;font-weight:600;color:#e6edf3}
+.metric-box .bar{height:3px;border-radius:2px;margin-top:8px}
+.bar-blue{background:#1f6feb} .bar-green{background:#238636} .bar-red{background:#da3633}
+.bar-purple{background:#8957e5} .bar-cyan{background:#0891b2}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#30363d;margin-top:1px}
+.chart-card{background:#161b22;padding:20px}
+.chart-title{font-size:12px;font-weight:600;color:#e6edf3;margin-bottom:4px;letter-spacing:.05em}
+.chart-sub{font-size:10px;color:#8b949e;margin-bottom:16px}
+.chart-wrap{position:relative;height:220px}
+.table-section{margin:1px 0;background:#161b22;padding:20px;border-top:1px solid #30363d}
+.table-title{font-size:12px;font-weight:600;color:#e6edf3;margin-bottom:12px;letter-spacing:.05em}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 12px;color:#8b949e;font-weight:500;border-bottom:1px solid #30363d;font-size:11px}
+td{padding:8px 12px;border-bottom:1px solid #21262d;color:#c9d1d9}
+tr:hover td{background:#1c2128}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600}
+.badge-red{background:#3d1a1a;color:#f85149}
+.badge-yellow{background:#3d2e00;color:#e3b341}
+.badge-blue{background:#0d2044;color:#58a6ff}
+.badge-green{background:#0d2f1a;color:#3fb950}
+.badge-method{background:#1a2942;color:#58a6ff;padding:2px 6px;border-radius:3px;font-size:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#127737; Web Forensics Dashboard</h1>
+  <span class="updated">Last Updated: 2026-05-04 05:53:35</span>
+</header>
+
+<!-- TOP METRICS -->
+<div class="metrics">
+  <div class="metric-box">
+    <div class="label">&#9636; Total Requests</div>
+    <div class="value">1106</div>
+    <div class="bar bar-blue" style="width:100%"></div>
+  </div>
+  <div class="metric-box">
+    <div class="label">&#9636; Valid Requests</div>
+    <div class="value">0</div>
+    <div class="bar bar-green" style="width:100%"></div>
+  </div>
+  <div class="metric-box">
+    <div class="label">&#9636; Failed Requests</div>
+    <div class="value">1106</div>
+    <div class="bar bar-red" style="width:100%"></div>
+  </div>
+  <div class="metric-box">
+    <div class="label">&#9636; Unique Visitors</div>
+    <div class="value">1</div>
+    <div class="bar bar-cyan" style="width:100%"></div>
+  </div>
+  <div class="metric-box">
+    <div class="label">&#9636; Log Size</div>
+    <div class="value">2.65 MiB</div>
+    <div class="bar bar-purple" style="width:100%"></div>
+  </div>
+  <div class="metric-box">
+    <div class="label">&#9636; SQLi Hits</div>
+    <div class="value" style="color:#f85149">4</div>
+    <div class="bar bar-red" style="width:100%"></div>
+  </div>
+  <div class="metric-box">
+    <div class="label">&#9636; XSS Hits</div>
+    <div class="value" style="color:#e3b341">2</div>
+    <div class="bar bar-yellow" style="width:100%"></div>
+  </div>
+  <div class="metric-box">
+    <div class="label">&#9636; Malicious IPs</div>
+    <div class="value" style="color:#f85149">1</div>
+    <div class="bar bar-red" style="width:100%"></div>
+  </div>
+</div>
+
+<!-- CHARTS ROW 1 -->
+<div class="charts">
+  <div class="chart-card">
+    <div class="chart-title">REQUESTS PER HOUR</div>
+    <div class="chart-sub">Hits distribution across hours of the day</div>
+    <div class="chart-wrap"><canvas id="hourChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">TOP MALICIOUS IPs — ATTACK SCORE</div>
+    <div class="chart-sub">IPs ranked by number of detected attack signatures</div>
+    <div class="chart-wrap"><canvas id="ipChart"></canvas></div>
+  </div>
+</div>
+
+<!-- CHARTS ROW 2 -->
+<div class="charts">
+  <div class="chart-card">
+    <div class="chart-title">HTTP STATUS CODE DISTRIBUTION</div>
+    <div class="chart-sub">Response codes across all requests</div>
+    <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">ATTACK TYPE BREAKDOWN</div>
+    <div class="chart-sub">Count of each attack category detected</div>
+    <div class="chart-wrap"><canvas id="attackChart"></canvas></div>
+  </div>
+</div>
+
+<!-- SQL INJECTION TABLE -->
+<div class="table-section">
+  <div class="table-title">SQL INJECTION ATTEMPTS</div>
+  <table>
+    <thead><tr><th>#</th><th>IP Address</th><th>Request (truncated)</th></tr></thead>
+    <tbody>
+<tr><td>1</td><td><span class="badge badge-red">::1</span></td><td style="font-family:monospace;font-size:11px">::1 - - [04/May/2026:05:49:18 -0400] "GET /index.php?id=1%20OR%201%3D1 HTTP/1.1" 403 475 "-" "curl/8.15.0"</td></tr>
+<tr><td>2</td><td><span class="badge badge-red">::1</span></td><td style="font-family:monospace;font-size:11px">::1 - - [04/May/2026:05:49:18 -0400] "GET /index.php?id=1%20UNION%20SELECT%20username%2Cpassword%20FROM%20users HTTP/1.1</td></tr>
+<tr><td>3</td><td><span class="badge badge-red">::1</span></td><td style="font-family:monospace;font-size:11px">::1 - - [04/May/2026:05:49:18 -0400] "GET /index.php?id=1%27%20DROP%20TABLE%20users-- HTTP/1.1" 403 475 "-" "curl/8.15.0</td></tr>
+<tr><td>4</td><td><span class="badge badge-red">::1</span></td><td style="font-family:monospace;font-size:11px">::1 - - [04/May/2026:05:49:18 -0400] "GET /index.php?id=1%27%20INSERT%20INTO%20users%20VALUES%28%27hacker%27%2C%27pass%2</td></tr>
+
+    </tbody>
+  </table>
+</div>
+
+<!-- XSS TABLE -->
+<div class="table-section">
+  <div class="table-title">XSS ATTEMPTS</div>
+  <table>
+    <thead><tr><th>#</th><th>IP Address</th><th>Request (truncated)</th></tr></thead>
+    <tbody>
+<tr><td>1</td><td><span class="badge badge-yellow">::1</span></td><td style="font-family:monospace;font-size:11px">::1 - - [04/May/2026:04:26:53 -0400] "GET /search?q=<script>alert('xss')</script> HTTP/1.1" 404 472 "-" "curl/8.15.0"</td></tr>
+<tr><td>2</td><td><span class="badge badge-yellow">::1</span></td><td style="font-family:monospace;font-size:11px">::1 - - [04/May/2026:05:37:11 -0400] "GET /search?q=<script>alert('xss')</script> HTTP/1.1" 403 475 "-" "curl/8.15.0"</td></tr>
+
+    </tbody>
+  </table>
+</div>
+
+<!-- BRUTE FORCE TABLE -->
+<div class="table-section">
+  <div class="table-title">BRUTE FORCE ATTEMPTS</div>
+  <table>
+    <thead><tr><th>IP Address</th><th>Login Attempts</th><th>Threat Level</th></tr></thead>
+    <tbody>
+<tr><td><span class="badge badge-blue">::1</span></td><td>100</td><td><span class="badge badge-red">HIGH</span></td></tr>
+
+    </tbody>
+  </table>
+</div>
+
+<!-- TOP IPs TABLE -->
+<div class="table-section">
+  <div class="table-title">TOP MALICIOUS IPs SUMMARY</div>
+  <table>
+    <thead><tr><th>#</th><th>IP Address</th><th>Total Requests</th><th>Attack Score</th><th>Status</th></tr></thead>
+    <tbody>
+<tr><td>1</td><td><span class="badge badge-red">::1</span></td><td>1106</td><td>87</td><td><span class="badge badge-red">MALICIOUS</span></td></tr>
+
+    </tbody>
+  </table>
+</div>
+
+<script>
+const chartDefaults = {
+  color: '#8b949e',
+  plugins: { legend: { labels: { color: '#8b949e', font: { size: 11 } } } },
+  scales: {
+    x: { ticks: { color: '#8b949e', font: { size: 10 } }, grid: { color: '#21262d' } },
+    y: { ticks: { color: '#8b949e', font: { size: 10 } }, grid: { color: '#21262d' } }
+  }
+};
+
+new Chart(document.getElementById('hourChart'), {
+  type: 'line',
+  data: {
+    labels: ["04", "05"],
+    datasets: [{
+      label: 'Hits', data: [551, 555],
+      borderColor: '#1f6feb', backgroundColor: 'rgba(31,111,235,0.15)',
+      tension: 0.4, fill: true, pointRadius: 4, pointBackgroundColor: '#58a6ff'
+    }]
+  },
+  options: { ...chartDefaults, responsive: true, maintainAspectRatio: false }
+});
+
+new Chart(document.getElementById('ipChart'), {
+  type: 'bar',
+  data: {
+    labels: ["::1"],
+    datasets: [{
+      label: 'Attack Score', data: [87],
+      backgroundColor: ['#da3633','#e3b341','#f85149','#ff7b72','#ffa657'],
+      borderRadius: 4
+    }]
+  },
+  options: { ...chartDefaults, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ["403", "404", "500"],
+    datasets: [{
+      data: [5, 101, 1000],
+      backgroundColor: ['#238636','#1f6feb','#e3b341','#da3633','#8957e5','#0891b2'],
+      borderColor: '#161b22', borderWidth: 2
+    }]
+  },
+  options: { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'right', labels: { color: '#8b949e', font: { size: 11 } } } } }
+});
+
+new Chart(document.getElementById('attackChart'), {
+  type: 'bar',
+  data: {
+    labels: ['SQL Injection', 'XSS', 'Brute Force', 'DDoS'],
+    datasets: [{
+      label: 'Detections',
+      data: [4, 2,
+             1,
+             1],
+      backgroundColor: ['#da3633','#e3b341','#1f6feb','#8957e5'],
+      borderRadius: 4
+    }]
+  },
+  options: { ...chartDefaults, responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    indexAxis: 'y'
+  }
+});
+</script>
+</body>
+</html>
